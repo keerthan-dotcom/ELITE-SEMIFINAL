@@ -27,6 +27,7 @@ export interface Uniform {
   grade: string;
   item_name: string;
   description?: string | null;
+  description_image_url?: string | null;
   price: number;
   image_url: string | null;
   type: string; // 'Boys', 'Girls', 'Unisex'

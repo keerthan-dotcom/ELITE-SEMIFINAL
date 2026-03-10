@@ -34,6 +34,7 @@ interface Order {
         reason: string;
         status: string;
         created_at: string;
+        returned_items?: Array<{ order_item_id: string; quantity: number }> | null;
     } | null;
 }
 
@@ -46,6 +47,7 @@ export default function OrderHistory() {
     const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
     const [returningOrderId, setReturningOrderId] = useState<string | null>(null);
     const [returnReason, setReturnReason] = useState('');
+    const [selectedItems, setSelectedItems] = useState<Record<string, { selected: boolean; quantity: number }>>({});
     const [submittingReturn, setSubmittingReturn] = useState(false);
 
     const fetchOrders = async () => {
@@ -57,7 +59,7 @@ export default function OrderHistory() {
         id, order_code, student_name, grade, phone, school_name,
         total_amount, payment_method, status, created_at,
         order_items(id, item_name, size, color, quantity, price),
-        return_requests(id, reason, status, created_at)
+        return_requests(id, reason, status, created_at, returned_items)
       `)
             .eq('user_id', user.id)
             .order('created_at', { ascending: false });
@@ -96,12 +98,22 @@ export default function OrderHistory() {
             return;
         }
 
+        const itemsToReturn = Object.entries(selectedItems)
+            .filter(([_, data]) => data.selected)
+            .map(([id, data]) => ({ order_item_id: id, quantity: data.quantity }));
+
+        if (itemsToReturn.length === 0) {
+            toast.error('Please select at least one item to return');
+            return;
+        }
+
         setSubmittingReturn(true);
         const { error } = await supabase.from('return_requests').insert({
             order_id: orderId,
             user_id: user!.id,
             reason: returnReason.trim(),
             status: 'pending',
+            returned_items: itemsToReturn,
         });
 
         if (error) {
@@ -110,6 +122,7 @@ export default function OrderHistory() {
             toast.success('Return request submitted! Admin will contact you shortly.');
             setReturningOrderId(null);
             setReturnReason('');
+            setSelectedItems({});
             fetchOrders();
         }
         setSubmittingReturn(false);
@@ -213,19 +226,77 @@ export default function OrderHistory() {
                                         <div>
                                             <h3 className="text-sm font-semibold mb-2 text-muted-foreground uppercase tracking-wide">Items Ordered</h3>
                                             <div className="space-y-2">
-                                                {order.order_items.map((item) => (
-                                                    <div key={item.id} className="flex justify-between text-sm bg-background rounded-md p-3 border border-border">
-                                                        <div>
-                                                            <span className="font-medium">{item.item_name}</span>
-                                                            <span className="text-muted-foreground ml-2">
-                                                                Size: {item.size}
-                                                                {item.color && <span className="ml-1 font-semibold text-foreground">({item.color})</span>}
-                                                                {' '}· Qty: {item.quantity}
-                                                            </span>
+                                                {order.order_items.map((item) => {
+                                                    const isReturningMode = returningOrderId === order.id;
+                                                    const isThisOrderBeingReturned = order.return_request;
+                                                    const returnedData = order.return_request?.returned_items?.find(ri => ri.order_item_id === item.id);
+                                                    const isItemInReturnList = !!returnedData;
+
+                                                    return (
+                                                        <div key={item.id} className={`flex items-start justify-between text-sm bg-background rounded-md p-3 border transition-all ${isReturningMode && selectedItems[item.id]?.selected ? 'border-red-400 ring-1 ring-red-400' : 'border-border'}`}>
+                                                            <div className="flex gap-3">
+                                                                {isReturningMode && !order.return_request && (
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        className="mt-1 w-4 h-4 rounded border-border text-red-600 focus:ring-red-500"
+                                                                        checked={selectedItems[item.id]?.selected || false}
+                                                                        onChange={(e) => {
+                                                                            setSelectedItems(prev => ({
+                                                                                ...prev,
+                                                                                [item.id]: {
+                                                                                    selected: e.target.checked,
+                                                                                    quantity: prev[item.id]?.quantity || item.quantity
+                                                                                }
+                                                                            }));
+                                                                        }}
+                                                                    />
+                                                                )}
+                                                                <div>
+                                                                    <div className="flex items-center gap-2">
+                                                                        <span className="font-medium">{item.item_name}</span>
+                                                                        {isThisOrderBeingReturned && isItemInReturnList && (
+                                                                            <span className="text-[10px] font-bold uppercase tracking-wider bg-red-100 text-red-700 px-1.5 py-0.5 rounded flex items-center gap-0.5">
+                                                                                <RotateCcw className="w-2.5 h-2.5" /> Return Item
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                    <div className="text-muted-foreground mt-0.5">
+                                                                        Size: {item.size}
+                                                                        {item.color && <span className="ml-1 font-semibold text-foreground">({item.color})</span>}
+                                                                        {' '}· Qty: {item.quantity}
+                                                                    </div>
+
+                                                                    {isReturningMode && selectedItems[item.id]?.selected && item.quantity > 1 && (
+                                                                        <div className="mt-2 flex items-center gap-2">
+                                                                            <label className="text-xs font-medium">Qty to return:</label>
+                                                                            <select
+                                                                                className="text-xs border border-border rounded px-1.5 py-0.5 outline-none"
+                                                                                value={selectedItems[item.id]?.quantity || item.quantity}
+                                                                                onChange={(e) => {
+                                                                                    const q = parseInt(e.target.value);
+                                                                                    setSelectedItems(prev => ({
+                                                                                        ...prev,
+                                                                                        [item.id]: { ...prev[item.id], quantity: q }
+                                                                                    }));
+                                                                                }}
+                                                                            >
+                                                                                {Array.from({ length: item.quantity }, (_, i) => i + 1).map(n => (
+                                                                                    <option key={n} value={n}>{n}</option>
+                                                                                ))}
+                                                                            </select>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                            <div className="text-right">
+                                                                <span className="font-medium block">₹{item.price * item.quantity}</span>
+                                                                {isThisOrderBeingReturned && isItemInReturnList && (
+                                                                    <span className="text-[10px] text-red-600 font-medium italic">Returning {returnedData.quantity}</span>
+                                                                )}
+                                                            </div>
                                                         </div>
-                                                        <span className="font-medium">₹{item.price * item.quantity}</span>
-                                                    </div>
-                                                ))}
+                                                    );
+                                                })}
                                             </div>
                                         </div>
 
@@ -253,31 +324,37 @@ export default function OrderHistory() {
                                         ) : (
                                             <div>
                                                 {returningOrderId === order.id ? (
-                                                    <div className="space-y-2">
-                                                        <p className="text-sm font-medium">Reason for return <span className="text-muted-foreground">(max 100 characters)</span></p>
-                                                        <input
-                                                            type="text"
-                                                            maxLength={100}
-                                                            value={returnReason}
-                                                            onChange={(e) => setReturnReason(e.target.value)}
-                                                            placeholder="e.g. Wrong size received, item damaged"
-                                                            className="w-full border border-border rounded-sm px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-foreground"
-                                                        />
-                                                        <p className="text-xs text-muted-foreground text-right">{returnReason.length}/100</p>
+                                                    <div className="space-y-3 bg-red-50/50 p-3 rounded-md border border-red-100/50">
+                                                        <p className="text-sm font-semibold">Initiating Return Request</p>
+                                                        <p className="text-xs text-muted-foreground -mt-2">Select the items and quantity you'd like to return above.</p>
+                                                        
+                                                        <div className="space-y-1">
+                                                            <p className="text-xs font-medium">Reason for return <span className="text-muted-foreground">(max 100 characters)</span></p>
+                                                            <input
+                                                                type="text"
+                                                                maxLength={100}
+                                                                value={returnReason}
+                                                                onChange={(e) => setReturnReason(e.target.value)}
+                                                                placeholder="e.g. Wrong size received, item damaged"
+                                                                className="w-full border border-border rounded-sm px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-foreground"
+                                                            />
+                                                            <p className="text-[10px] text-muted-foreground text-right">{returnReason.length}/100</p>
+                                                        </div>
                                                         <div className="flex gap-2">
                                                             <Button
                                                                 size="sm"
                                                                 onClick={() => handleReturnSubmit(order.id)}
                                                                 disabled={submittingReturn}
-                                                                className="flex items-center gap-1"
+                                                                className="flex-1 sm:flex-none flex items-center justify-center gap-1"
                                                             >
                                                                 {submittingReturn && <Loader2 className="w-3 h-3 animate-spin" />}
-                                                                Submit Return
+                                                                Submit Return Request
                                                             </Button>
                                                             <Button
                                                                 size="sm"
                                                                 variant="outline"
-                                                                onClick={() => { setReturningOrderId(null); setReturnReason(''); }}
+                                                                onClick={() => { setReturningOrderId(null); setReturnReason(''); setSelectedItems({}); }}
+                                                                className="flex-1 sm:flex-none"
                                                             >
                                                                 Cancel
                                                             </Button>

@@ -42,32 +42,40 @@ const Index = () => {
     <>
       <Layout>
         {/* Hero Section */}
-        <section className="border-b border-border">
-          <div className="container mx-auto px-4 py-16 md:py-24">
-            <div className="max-w-3xl mx-auto text-center">
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
+        <section className="relative overflow-hidden border-b border-border mesh-gradient">
+          <div className="container mx-auto px-4 py-20 md:py-32 relative z-10">
+            <div className="max-w-3xl mx-auto text-center fade-in-up">
+              <div className="inline-flex items-center px-3 py-1 text-xs font-medium uppercase tracking-wider border border-accent/20 bg-accent/5 text-accent rounded-full mb-6">
+                Premium School Uniforms
+              </div>
+              <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight mb-8 text-balance">
                 Elite Creations
                 <br />
                 <span className="text-muted-foreground">Made Simple</span>
               </h1>
-              <p className="text-lg text-muted-foreground mb-8 max-w-xl mx-auto">
-                Premium quality uniforms for Bangalore's finest schools.
-                Select your school and order in minutes.
+              <p className="text-xl text-muted-foreground mb-12 max-w-2xl mx-auto leading-relaxed">
+                Experience the finest quality uniforms for Bangalore's top educational institutions.
+                Seamless ordering, premium fabrics, and perfect fit.
               </p>
 
               {/* Search */}
-              <div className="relative max-w-md mx-auto">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <div className="relative max-w-lg mx-auto group">
+                <div className="absolute inset-0 bg-accent/20 blur-2xl group-focus-within:bg-accent/30 transition-all rounded-sm -z-10 opacity-0 group-focus-within:opacity-100" />
+                <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-foreground transition-colors" />
                 <input
                   type="text"
-                  placeholder="Search schools or areas..."
+                  placeholder="Search your school or area..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-12 pr-4 py-4 bg-secondary border border-border rounded-sm text-base placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-foreground focus:border-transparent transition-all"
+                  className="w-full pl-14 pr-6 py-5 bg-background border border-border rounded-sm text-lg shadow-soft group-focus-within:shadow-medium group-focus-within:border-foreground transition-all duration-300 focus:outline-none"
                 />
               </div>
             </div>
           </div>
+
+          {/* Decorative elements */}
+          <div className="absolute top-1/4 -right-20 w-80 h-80 bg-accent/5 rounded-full blur-3xl animate-pulse" />
+          <div className="absolute bottom-1/4 -left-20 w-80 h-80 bg-foreground/5 rounded-full blur-3xl" />
         </section>
 
         {/* Schools Grid */}

@@ -42,7 +42,12 @@ interface Uniform {
   }>;
 }
 
+import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
+
 export default function AdminDashboard() {
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
   const [schools, setSchools] = useState<School[]>([]);
   const [selectedSchool, setSelectedSchool] = useState<School | null>(null);
   const [schoolOrders, setSchoolOrders] = useState<Order[]>([]);
@@ -264,9 +269,9 @@ export default function AdminDashboard() {
             Returned Orders
           </a>
           <button
-            onClick={() => {
-              localStorage.removeItem('isAdmin');
-              window.location.href = '/';
+            onClick={async () => {
+              await signOut();
+              navigate('/', { replace: true });
             }}
             className="flex-1 sm:flex-none px-4 py-2 border rounded-md hover:bg-muted text-sm font-medium"
           >

@@ -249,11 +249,10 @@ export default function Checkout() {
                             <div>
                                 <input
                                     className="w-full border p-3 rounded"
-                                    placeholder="Section (optional) — e.g. A, B, C"
+                                    placeholder="Section — e.g. A, B, C"
                                     value={studentSection}
                                     onChange={e => setStudentSection(e.target.value)}
                                 />
-                                <p className="text-xs text-gray-400 mt-1 ml-1">Section is optional</p>
                             </div>
 
                             <div>
@@ -334,7 +333,7 @@ export default function Checkout() {
                             ) : (
                                 <>
                                     <FileDown className="w-4 h-4" />
-                                    {user ? 'Download Receipt & Confirm Order' : 'Sign In to Confirm Order'}
+                                    {user ? 'Checkout & Confirm Order' : 'Sign In to Confirm Order'}
                                 </>
                             )}
                         </button>

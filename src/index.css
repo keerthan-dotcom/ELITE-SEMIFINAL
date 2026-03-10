@@ -113,11 +113,12 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Figtree', sans-serif;
   }
 }
 
 @layer components {
+
   /* Product Card Hover Effects */
   .product-card {
     @apply relative overflow-hidden bg-card transition-all duration-300;
@@ -219,9 +220,29 @@
     @apply w-10 h-10 flex items-center justify-center border border-border text-sm font-medium hover:bg-secondary transition-colors;
   }
 
+  /* Glassmorphism */
+  .glass {
+    @apply bg-background/70 backdrop-blur-md border border-white/20 dark:border-white/10;
+  }
+
+  /* Mesh Gradient */
+  .mesh-gradient {
+    background-image:
+      radial-gradient(at 0% 0%, rgba(24, 24, 27, 0.05) 0%, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(251, 146, 60, 0.05) 0%, transparent 50%),
+      radial-gradient(at 100% 100%, rgba(24, 24, 27, 0.05) 0%, transparent 50%),
+      radial-gradient(at 0% 100%, rgba(251, 146, 60, 0.05) 0%, transparent 50%);
+  }
+
+  .dark .mesh-gradient {
+    background-image:
+      radial-gradient(at 0% 0%, rgba(251, 146, 60, 0.1) 0%, transparent 50%),
+      radial-gradient(at 100% 100%, rgba(25, 25, 25, 0.5) 0%, transparent 50%);
+  }
+
   /* Admin Stats Card */
   .stat-card {
-    @apply p-6 bg-card border border-border rounded-sm;
+    @apply p-6 bg-card border border-border rounded-sm hover:shadow-md transition-shadow;
   }
 
   .stat-value {
@@ -238,6 +259,56 @@
     text-wrap: balance;
   }
 
+  .fade-in-up {
+    animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .scale-in {
+    animation: scaleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes scaleIn {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0% {
+      transform: translateY(0px);
+    }
+
+    50% {
+      transform: translateY(-10px);
+    }
+
+    100% {
+      transform: translateY(0px);
+    }
+  }
+
   .fade-in {
     animation: fadeIn 0.5s ease-out forwards;
   }
@@ -247,6 +318,7 @@
       opacity: 0;
       transform: translateY(10px);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);
@@ -262,15 +334,30 @@
       opacity: 0;
       transform: translateY(20px);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);
     }
   }
 
-  .stagger-1 { animation-delay: 0.1s; }
-  .stagger-2 { animation-delay: 0.2s; }
-  .stagger-3 { animation-delay: 0.3s; }
-  .stagger-4 { animation-delay: 0.4s; }
-  .stagger-5 { animation-delay: 0.5s; }
+  .stagger-1 {
+    animation-delay: 0.1s;
+  }
+
+  .stagger-2 {
+    animation-delay: 0.2s;
+  }
+
+  .stagger-3 {
+    animation-delay: 0.3s;
+  }
+
+  .stagger-4 {
+    animation-delay: 0.4s;
+  }
+
+  .stagger-5 {
+    animation-delay: 0.5s;
+  }
 }

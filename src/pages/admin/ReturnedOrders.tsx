@@ -13,6 +13,7 @@ interface ReturnRequest {
     reason: string;
     status: 'pending' | 'approved' | 'rejected';
     created_at: string;
+    returned_items?: Array<{ order_item_id: string; quantity: number }> | null;
     order: {
         id: string;
         order_code: string;
@@ -23,6 +24,7 @@ interface ReturnRequest {
         total_amount: number;
         payment_method: string;
         order_items: Array<{
+            id: string;
             item_name: string;
             size: string;
             color?: string | null;
@@ -43,11 +45,11 @@ export default function ReturnedOrders() {
         const { data, error } = await supabase
             .from('return_requests')
             .select(`
-        id, reason, status, created_at,
+        id, reason, status, created_at, returned_items,
         orders(
           id, order_code, student_name, grade, phone, school_name,
           total_amount, payment_method,
-          order_items(item_name, size, color, quantity, price)
+          order_items(id, item_name, size, color, quantity, price)
         )
       `)
             .order('created_at', { ascending: false });
@@ -178,34 +180,57 @@ export default function ReturnedOrders() {
                                         <p className="text-orange-900 font-medium">"{req.reason}"</p>
                                     </div>
 
-                                    {/* Order Items */}
                                     <div>
-                                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Order Items</p>
+                                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Order Items {req.returned_items ? '(Highlighted items are requested for return)' : ''}</p>
                                         <Table>
                                             <TableHeader>
                                                 <TableRow>
                                                     <TableHead>Item</TableHead>
                                                     <TableHead>Size</TableHead>
-                                                    <TableHead>Qty</TableHead>
+                                                    <TableHead>Original Qty</TableHead>
+                                                    <TableHead>Return Qty</TableHead>
                                                     <TableHead className="text-right">Total</TableHead>
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
-                                                {req.order?.order_items?.map((item, i) => (
-                                                    <TableRow key={i}>
-                                                        <TableCell className="font-medium">{item.item_name}</TableCell>
-                                                        <TableCell>
-                                                            {item.size}
-                                                            {item.color && <span className="ml-1 font-semibold">({item.color})</span>}
-                                                        </TableCell>
-                                                        <TableCell>{item.quantity}</TableCell>
-                                                        <TableCell className="text-right">₹{item.price * item.quantity}</TableCell>
-                                                    </TableRow>
-                                                ))}
+                                                {req.order?.order_items?.map((item, i) => {
+                                                    const returnData = req.returned_items?.find(ri => ri.order_item_id === item.id);
+                                                    const isReturning = !!returnData;
+
+                                                    return (
+                                                        <TableRow key={i} className={isReturning ? "bg-red-50/50" : "opacity-60"}>
+                                                            <TableCell className="font-medium">
+                                                                <div className="flex items-center gap-2">
+                                                                    {item.item_name}
+                                                                    {isReturning && <Badge variant="outline" className="text-[10px] h-5 bg-red-100 border-red-200 text-red-700">Returning</Badge>}
+                                                                </div>
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                {item.size}
+                                                                {item.color && <span className="ml-1 font-semibold">({item.color})</span>}
+                                                            </TableCell>
+                                                            <TableCell>{item.quantity}</TableCell>
+                                                            <TableCell className="font-bold text-red-700">
+                                                                {isReturning ? returnData.quantity : '-'}
+                                                            </TableCell>
+                                                            <TableCell className="text-right">₹{item.price * (isReturning ? returnData.quantity : item.quantity)}</TableCell>
+                                                        </TableRow>
+                                                    );
+                                                })}
                                             </TableBody>
                                         </Table>
-                                        <div className="flex justify-end mt-2 font-bold text-sm">
-                                            Total Refund: ₹{req.order?.total_amount}
+                                        <div className="flex flex-col items-end mt-4 gap-1">
+                                            <div className="text-sm text-muted-foreground">Original Total: ₹{req.order?.total_amount}</div>
+                                            <div className="font-bold text-lg text-red-700">
+                                                Estimated Refund: ₹{
+                                                    req.returned_items
+                                                        ? req.returned_items.reduce((acc, ri) => {
+                                                            const item = req.order.order_items.find(oi => oi.id === ri.order_item_id);
+                                                            return acc + (item ? item.price * ri.quantity : 0);
+                                                        }, 0)
+                                                        : req.order?.total_amount
+                                                }
+                                            </div>
                                         </div>
                                     </div>
 

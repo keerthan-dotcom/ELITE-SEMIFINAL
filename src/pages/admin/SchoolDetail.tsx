@@ -9,6 +9,7 @@ import { Loader2, ArrowLeft } from "lucide-react";
 import { ClassesTab } from "@/components/admin/ClassesTab";
 import { PricingTab } from "@/components/admin/PricingTab";
 import { UniformsTab } from "@/components/admin/UniformsTab";
+import { InventoryTab } from "@/components/admin/InventoryTab";
 
 interface School {
     id: string;
@@ -71,9 +72,10 @@ export default function SchoolDetail() {
             </div>
 
             <Tabs defaultValue="classes" className="w-full">
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="classes">Classes</TabsTrigger>
                     <TabsTrigger value="uniforms">Uniforms</TabsTrigger>
+                    <TabsTrigger value="inventory">Inventory</TabsTrigger>
                     <TabsTrigger value="pricing">Pricing</TabsTrigger>
                 </TabsList>
                 <TabsContent value="classes" className="mt-6">
@@ -81,6 +83,9 @@ export default function SchoolDetail() {
                 </TabsContent>
                 <TabsContent value="uniforms" className="mt-6">
                     <UniformsTab schoolId={school.id} />
+                </TabsContent>
+                <TabsContent value="inventory" className="mt-6">
+                    <InventoryTab schoolId={school.id} />
                 </TabsContent>
                 <TabsContent value="pricing" className="mt-6">
                     <PricingTab schoolId={school.id} />

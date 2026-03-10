@@ -2,12 +2,14 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Lock, ArrowLeft } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function AdminLogin() {
   const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { refreshAdminStatus } = useAuth();
 
   useEffect(() => {
     const isAdmin = localStorage.getItem('isAdmin');
@@ -25,6 +27,7 @@ export default function AdminLogin() {
       // Simple PIN check as requested
       if (pin === '1234') {
         localStorage.setItem('isAdmin', 'true');
+        refreshAdminStatus();
         toast({
           title: 'Welcome Distributor',
           description: 'Login successful.',

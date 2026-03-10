@@ -415,29 +415,12 @@ export default function ProductDetail() {
                 ))}
             </div>
 
-            {/* Stock Display & Logic */}
             {selectedSize && (
               <div className="mb-4">
-                {(() => {
-                  // Check if stock is managed: must be non-null AND have at least one key configured
-                  // If stock is {}, it means it was just migrated or not set up -> Treat as unlimited
-                  const isStockManaged = uniform.stock && Object.keys(uniform.stock).length > 0;
-
-                  // If managed, look up the specific key. If key missing, assume 0 (out of stock).
-                  const stockCount = isStockManaged ? (uniform.stock?.[selectedSize] ?? 0) : 999;
-
-                  if (isStockManaged) {
-                    if (stockCount === 0) {
-                      return <p className="text-red-600 font-medium">Out of Stock</p>;
-                    } else if (stockCount < 5) {
-                      return <p className="text-orange-600 font-medium">Only {stockCount} left in stock!</p>;
-                    } else {
-                      return <p className="text-green-600 font-medium">In Stock ({stockCount})</p>;
-                    }
-                  } else {
-                    return <p className="text-green-600 font-medium">In Stock</p>;
-                  }
-                })()}
+                <p className="text-green-600 font-medium tracking-wide flex items-center gap-1.5">
+                  <div className="w-1.5 h-1.5 rounded-full bg-green-600 animate-pulse" />
+                  In Stock
+                </p>
               </div>
             )}
 
@@ -455,18 +438,7 @@ export default function ProductDetail() {
                 <span className="w-12 text-center font-medium text-lg">{quantity}</span>
                 <button
                   onClick={() => {
-                    const isStockManaged = uniform.stock && Object.keys(uniform.stock).length > 0;
-                    const stockCount = isStockManaged ? (uniform.stock?.[selectedSize] ?? 0) : 999;
-
-                    if (quantity < stockCount) {
-                      setQuantity(quantity + 1);
-                    } else {
-                      toast({
-                        title: "Max Stock Reached",
-                        description: `Only ${stockCount} items available.`,
-                        variant: "destructive"
-                      });
-                    }
+                    setQuantity(quantity + 1);
                   }}
                   className="p-2 border border-border rounded-sm hover:bg-secondary"
                   disabled={!selectedSize}
@@ -479,29 +451,34 @@ export default function ProductDetail() {
             {/* Add to Cart */}
             <button
               onClick={() => {
-                const isStockManaged = uniform.stock && Object.keys(uniform.stock).length > 0;
-                const stockCount = isStockManaged ? (uniform.stock?.[selectedSize] ?? 0) : 999;
-                if (quantity > stockCount) {
-                  toast({
-                    title: "Out of Stock",
-                    description: `Selected quantity (${quantity}) exceeds available stock (${stockCount}).`,
-                    variant: "destructive"
-                  });
-                  return;
-                }
                 handleAddToCart();
               }}
-              disabled={uniform.stock && Object.keys(uniform.stock).length > 0 && (uniform.stock[selectedSize] ?? 0) === 0}
+              disabled={!selectedSize}
               className={`w-full md:w-auto px-8 py-4 font-semibold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 border-2 rounded-sm
                 ${added
                   ? 'bg-green-600 text-white border-green-600'
-                  : (uniform.stock && Object.keys(uniform.stock).length > 0 && (uniform.stock[selectedSize] ?? 0) === 0)
-                    ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-                    : 'bg-white text-black border-black hover:bg-black hover:text-white cursor-pointer'
+                  : 'bg-white text-black border-black hover:bg-black hover:text-white cursor-pointer'
                 }`}
             >
               {added ? <><Check className="w-5 h-5" /> Added</> : <><ShoppingBag className="w-5 h-5" /> Add to Cart</>}
             </button>
+
+            {/* Description Image (Size Chart etc) */}
+            {uniform.description_image_url && (
+              <div className="mt-10 pt-8 border-t border-border">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="w-1.5 h-6 bg-accent rounded-full" />
+                  <h3 className="text-sm font-black uppercase tracking-widest text-foreground">Size Chart & Details</h3>
+                </div>
+                <div className="bg-secondary/20 rounded-xl p-2 md:p-4 border border-border/50 overflow-hidden">
+                  <img
+                    src={uniform.description_image_url}
+                    alt="Size Chart and Details"
+                    className="w-full h-auto rounded-lg shadow-sm"
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-3 gap-4 mt-8 pt-8 border-t border-border">
               <div className="text-center">

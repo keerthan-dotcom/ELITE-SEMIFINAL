@@ -7,13 +7,14 @@ import { useState } from 'react';
 
 export function Header() {
   const { toggleCart, totalItems } = useCart();
-  const { user, signOut } = useAuth();
+  const { user, signOut, isDistributor } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
-  const isAdmin = location.pathname.startsWith('/admin');
+  const isAdminPath = location.pathname.startsWith('/admin');
+  const showAdminLinks = isDistributor || isAdminPath;
 
   const handleSignOut = async () => {
     await signOut();
@@ -21,7 +22,7 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-background border-b border-border">
+    <header className="sticky top-0 z-40 glass border-b border-border">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
@@ -33,16 +34,8 @@ export function Header() {
               Elite Creations
             </span>
           </Link>
-
-          {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-8">
-            <Link
-              to="/"
-              className="text-sm font-medium animated-underline hover:text-foreground transition-colors"
-            >
-              Shop
-            </Link>
-            {isAdmin ? (
+            {showAdminLinks && (
               <>
                 <Link
                   to="/admin/dashboard"
@@ -63,8 +56,13 @@ export function Header() {
                   Returned Orders
                 </Link>
               </>
-            ) : (
-              <>
+            )}
+          </nav>
+
+          <div className="flex items-center gap-3">
+            {/* User Login/Orders (desktop) */}
+            {!isAdminPath && (
+              <div className="hidden md:flex items-center gap-6 mr-4">
                 {user ? (
                   <>
                     <Link
@@ -90,20 +88,11 @@ export function Header() {
                     Sign In
                   </button>
                 )}
-                <Link
-                  to="/admin/login"
-                  className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  Distributor Login
-                </Link>
-              </>
+              </div>
             )}
-          </nav>
 
-          {/* Actions */}
-          <div className="flex items-center gap-3">
             {/* User Avatar (desktop) */}
-            {!isAdmin && user && (
+            {!isAdminPath && user && (
               <div className="hidden md:flex items-center gap-2">
                 {user.user_metadata?.avatar_url ? (
                   <img
@@ -119,7 +108,7 @@ export function Header() {
               </div>
             )}
 
-            {!isAdmin && (
+            {!isAdminPath && (
               <button
                 onClick={toggleCart}
                 className="relative p-2 hover:bg-secondary rounded-sm transition-colors"
@@ -149,8 +138,8 @@ export function Header() {
         {mobileMenuOpen && (
           <nav className="md:hidden py-4 border-t border-border animate-fade-in">
             <div className="flex flex-col gap-4">
-              <Link to="/" className="text-sm font-medium py-2" onClick={() => setMobileMenuOpen(false)}>
-                Schools
+              <Link to="/" className="text-sm font-bold py-2" onClick={() => setMobileMenuOpen(false)}>
+                Home
               </Link>
               {user ? (
                 <>
@@ -172,13 +161,19 @@ export function Header() {
                   Sign In
                 </button>
               )}
-              <Link
-                to="/admin/login"
-                className="text-sm font-medium text-muted-foreground py-2"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Distributor Login
-              </Link>
+              {showAdminLinks && (
+                <>
+                  <Link to="/admin/dashboard" className="text-sm font-medium py-2" onClick={() => setMobileMenuOpen(false)}>
+                    Admin Dashboard
+                  </Link>
+                  <Link to="/admin/schools" className="text-sm font-medium py-2" onClick={() => setMobileMenuOpen(false)}>
+                    Manage Schools
+                  </Link>
+                  <Link to="/admin/returned-orders" className="text-sm font-medium py-2" onClick={() => setMobileMenuOpen(false)}>
+                    Returned Orders
+                  </Link>
+                </>
+              )}
             </div>
           </nav>
         )}
@@ -189,6 +184,6 @@ export function Header() {
         onOpenChange={setAuthModalOpen}
         reason="to view your order history"
       />
-    </header>
+    </header >
   );
 }

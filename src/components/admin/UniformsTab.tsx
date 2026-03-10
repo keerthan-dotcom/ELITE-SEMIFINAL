@@ -40,6 +40,8 @@ export function UniformsTab({ schoolId }: Props) {
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [currentItem, setCurrentItem] = useState<Partial<Uniform>>({});
     const [uploading, setUploading] = useState(false);
+    const [bulkStockValue, setBulkStockValue] = useState("");
+    const [descriptionImageFile, setDescriptionImageFile] = useState<File | null>(null);
 
     // ── Image mode ─────────────────────────────────────────────────────────────
     // "single" = one image upload, "multi" = per-colour image uploads
@@ -65,6 +67,8 @@ export function UniformsTab({ schoolId }: Props) {
         setColorVariants(hasColors ? [...base.colors!] : []);
         setColorFiles({});
         setSingleFiles([]);
+        setDescriptionImageFile(null);
+        setBulkStockValue("");
         setIsDialogOpen(true);
     };
 
@@ -111,6 +115,12 @@ export function UniformsTab({ schoolId }: Props) {
 
             let finalImageUrls: string[] = currentItem.image_urls || [];
             let finalColors: ColorVariant[] | null = null;
+            let finalDescImgUrl: string | null = currentItem.description_image_url || null;
+
+            if (descriptionImageFile) {
+                const [url] = await uploadToCloudinary([descriptionImageFile]);
+                finalDescImgUrl = url;
+            }
 
             if (imageMode === "single") {
                 // Upload new single-mode images to Cloudinary
@@ -140,6 +150,7 @@ export function UniformsTab({ schoolId }: Props) {
                 school_id: schoolId,
                 item_name: currentItem.item_name,
                 description: (currentItem as any).description || null,
+                description_image_url: finalDescImgUrl,
                 type: currentItem.type || "Unisex",
                 category: currentItem.category || "Regular",
                 price: currentItem.price || 0,
@@ -173,6 +184,7 @@ export function UniformsTab({ schoolId }: Props) {
 
             setIsDialogOpen(false);
             setSingleFiles([]);
+            setDescriptionImageFile(null);
             setColorVariants([]);
             setColorFiles({});
             fetchUniforms();
@@ -317,6 +329,52 @@ export function UniformsTab({ schoolId }: Props) {
                             </p>
                         </div>
 
+                        {/* Description Image (Size Chart etc) */}
+                        <div className="border rounded-lg p-4 bg-secondary/20">
+                            <Label className="text-base font-semibold mb-1 block">Additional Image (Size Chart etc)</Label>
+                            <p className="text-xs text-muted-foreground mb-3">Upload an image like a size chart to show below the product detail section.</p>
+                            <div className="flex items-center gap-4">
+                                <Input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={e => setDescriptionImageFile(e.target.files?.[0] || null)}
+                                    className="flex-1 h-9 text-xs"
+                                />
+                                {descriptionImageFile && (
+                                    <div className="relative">
+                                        <img
+                                            src={URL.createObjectURL(descriptionImageFile)}
+                                            className="w-12 h-12 object-cover rounded border border-green-500"
+                                            alt="desc preview"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setDescriptionImageFile(null)}
+                                            className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center"
+                                        >
+                                            <X className="w-2.5 h-2.5" />
+                                        </button>
+                                    </div>
+                                )}
+                                {!descriptionImageFile && currentItem.description_image_url && (
+                                    <div className="relative group">
+                                        <img
+                                            src={currentItem.description_image_url}
+                                            className="w-12 h-12 object-cover rounded border"
+                                            alt="saved desc"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setCurrentItem({ ...currentItem, description_image_url: null })}
+                                            className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                                        >
+                                            <X className="w-2.5 h-2.5" />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
                         {/* Gender + Category */}
                         <div className="grid grid-cols-2 gap-4">
                             <div>
@@ -361,8 +419,8 @@ export function UniformsTab({ schoolId }: Props) {
                                     type="button"
                                     onClick={() => { setImageMode("single"); setColorVariants([]); setColorFiles({}); }}
                                     className={`flex-1 py-2 px-4 rounded-md border-2 text-sm font-medium transition-all ${imageMode === "single"
-                                            ? "border-black bg-black text-white"
-                                            : "border-border bg-secondary text-foreground hover:border-gray-400"
+                                        ? "border-black bg-black text-white"
+                                        : "border-border bg-secondary text-foreground hover:border-gray-400"
                                         }`}
                                 >
                                     🖼 Single Colour
@@ -371,8 +429,8 @@ export function UniformsTab({ schoolId }: Props) {
                                     type="button"
                                     onClick={() => { setImageMode("multi"); setSingleFiles([]); }}
                                     className={`flex-1 py-2 px-4 rounded-md border-2 text-sm font-medium transition-all ${imageMode === "multi"
-                                            ? "border-black bg-black text-white"
-                                            : "border-border bg-secondary text-foreground hover:border-gray-400"
+                                        ? "border-black bg-black text-white"
+                                        : "border-border bg-secondary text-foreground hover:border-gray-400"
                                         }`}
                                 >
                                     🎨 Multi Colour
@@ -451,8 +509,8 @@ export function UniformsTab({ schoolId }: Props) {
                                                         type="button"
                                                         onClick={() => toggleColor(preset)}
                                                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 text-xs font-medium transition-all ${active
-                                                                ? "border-black bg-black text-white shadow-sm"
-                                                                : "border-transparent bg-secondary text-foreground hover:border-gray-400"
+                                                            ? "border-black bg-black text-white shadow-sm"
+                                                            : "border-transparent bg-secondary text-foreground hover:border-gray-400"
                                                             }`}
                                                     >
                                                         <span
@@ -626,7 +684,72 @@ export function UniformsTab({ schoolId }: Props) {
                         <div className="border-t pt-4">
                             <Label className="text-base font-semibold mb-1 block">Stock Inventory</Label>
                             <p className="text-sm text-muted-foreground mb-2">Set stock levels per size. Leave empty or 0 = out of stock.</p>
-                            <p className="text-xs text-yellow-600 mb-4">Note: Save size configuration first if you just changed it.</p>
+
+                            {/* Bulk Update UI */}
+                            {currentItem.size_config && currentItem.size_config.dimensions.length > 0 && (
+                                <div className="mb-6 p-4 bg-secondary/40 rounded-lg border border-border space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <div className="space-y-0.5">
+                                            <Label className="text-sm font-bold">Bulk Stock Update</Label>
+                                            <p className="text-xs text-muted-foreground">Set the same quantity for all sizes below.</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-end gap-3">
+                                        <div className="flex-1">
+                                            <Input
+                                                type="number"
+                                                placeholder="Quantity (e.g. 50)"
+                                                value={bulkStockValue}
+                                                onChange={(e) => setBulkStockValue(e.target.value)}
+                                                className="h-9 bg-background"
+                                            />
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="secondary"
+                                            size="sm"
+                                            className="h-9 px-4 font-semibold border-2 border-primary/20 hover:border-primary/50"
+                                            onClick={() => {
+                                                const qty = parseInt(bulkStockValue);
+                                                if (isNaN(qty)) {
+                                                    toast.error("Please enter a valid number");
+                                                    return;
+                                                }
+
+                                                const { type, dimensions } = currentItem.size_config!;
+                                                const getValues = (i: number) => {
+                                                    const raw = dimensions[i]?.values || [];
+                                                    return Array.isArray(raw) ? raw : (raw as string).split(",").map(s => s.trim()).filter(Boolean);
+                                                };
+
+                                                let combos: string[] = [];
+                                                if (type === "single") {
+                                                    combos = getValues(0);
+                                                } else {
+                                                    const [v1s, v2s] = [getValues(0), getValues(1)];
+                                                    const [n1, n2] = [dimensions[0]?.name || "V1", dimensions[1]?.name || "V2"];
+                                                    const isWL = n1.toLowerCase().includes("waist") && n2.toLowerCase().includes("length");
+                                                    v1s.forEach(v1 => v2s.forEach(v2 => combos.push(isWL ? `W${v1} L${v2}` : `${v1} ${v2}`)));
+                                                }
+
+                                                if (combos.length === 0) {
+                                                    toast.error("No size combinations found. Please add size values above first.");
+                                                    return;
+                                                }
+
+                                                const newStock = { ...(currentItem.stock || {}) };
+                                                combos.forEach(key => { newStock[key] = qty; });
+                                                setCurrentItem({ ...currentItem, stock: newStock });
+                                                toast.success(`Updated stock to ${qty} for ${combos.length} size variants.`);
+                                            }}
+                                        >
+                                            Apply to All
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
+
+                            <p className="text-xs text-yellow-600 mb-4 font-medium">⚠️ Note: Save size configuration above first if you just changed it before using bulk update.</p>
 
                             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                                 {(() => {
